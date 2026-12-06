@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="theme-color" content="#112622">
+<title>圣诞礼物</title>
+<style>
+  html{color-scheme:dark;background:#112622;color:#fcf3df;font:17px/1.7 system-ui,sans-serif}
+  body{min-height:100vh;min-height:100svh;display:grid;place-items:center;margin:0}
+  main{max-width:22rem;padding:2rem;text-align:center}
+  h1{margin:0;color:#edd3a1;font:500 1.65rem/1.5 'Songti SC',serif;letter-spacing:.08em}
+  p{margin:.8rem 0 1.25rem}button{font:inherit;color:inherit;border:1px solid #ae9468;border-radius:2em;background:transparent;padding:.4em 1.4em}
+</style>
+<main><h1>圣诞礼物</h1><p id="status" role="status">正在打开礼物…</p><button id="retry" type="button" hidden>重新连接</button><noscript>请开启 JavaScript 后打开礼物。</noscript></main>
+<script>
+  const statusText = document.getElementById('status');
+  const retry = document.getElementById('retry');
+  async function connect() {
+    retry.hidden = true;
+    statusText.textContent = '正在打开礼物…';
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15000);
+    const options = {cache:'no-store', credentials:'omit', referrerPolicy:'no-referrer', signal:controller.signal};
+    try {
+      const pointer = await fetch('./destination.json?t=' + Date.now(), options);
+      if (!pointer.ok) throw Error();
+      const {origin} = await pointer.json();
+      if (typeof origin !== 'string' || !/^https:\/\/[a-z0-9-]+\.[a-z0-9-]+\.cpolar\.cn$/.test(origin)) throw Error();
+      const response = await fetch(origin + '/.well-known/winter-card.json', options);
+      if (!response.ok || new URL(response.url).origin !== origin) throw Error();
+      const marker = await response.json();
+      if (marker.site !== 'winter-card-entry' || marker.edition !== 'hearth-waltz') throw Error();
+      location.replace(origin + '/');
+    } catch {
+      statusText.textContent = '暂时连不上礼物站，请稍后再试。';
+      retry.hidden = false;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  retry.addEventListener('click',connect);
+  connect();
+</script>
+</html>
